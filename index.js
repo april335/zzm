@@ -248,6 +248,8 @@
     button.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
+      window.toastr?.info?.('Pocket Life：点击事件已触发，正在打开手机界面。');
+      console.info('[Pocket Life] 输入栏按钮点击事件已触发');
       openPhone();
     });
     host.append(button);
