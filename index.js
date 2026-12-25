@@ -1,0 +1,218 @@
+(() => {
+  'use strict';
+
+  const KEY = 'pocket_life';
+  const DEFAULT = {
+    version: 2,
+    identity: 'private',
+    identities: {
+      private: { name: '私人小号', handle: '@private', bio: '私人日常' },
+      fan: { name: '站姐大号', handle: '@fan', bio: '摄影记录 / 公开活动' }
+    },
+    monitor: {
+      location: '未知',
+      activity: '暂无可靠记录',
+      mood: '未知',
+      energy: '未知',
+      pressure: '未知',
+      phone: '未知',
+      next: '暂无安排',
+      confidence: '未知',
+      updatedAt: null
+    },
+    events: [],
+    memories: [],
+    messages: [],
+    apiProfiles: { chat: [], memory: [], image: [] }
+  };
+
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  })[c]);
+
+  function context() {
+    return window.SillyTavern?.getContext?.() ?? null;
+  }
+
+  function state() {
+    const ctx = context();
+    if (!ctx?.chatMetadata) return null;
+    if (!ctx.chatMetadata[KEY]) ctx.chatMetadata[KEY] = clone(DEFAULT);
+    const s = ctx.chatMetadata[KEY];
+    for (const [k,v] of Object.entries(DEFAULT)) {
+      if (s[k] === undefined) s[k] = clone(v);
+    }
+    return s;
+  }
+
+  async function save() {
+    const ctx = context();
+    if (!ctx?.chatMetadata || !ctx?.saveMetadata) {
+      window.toastr?.warning?.('当前酒馆上下文暂不可保存，请先打开一个聊天。');
+      return false;
+    }
+    ctx.chatMetadata[KEY] = state();
+    await ctx.saveMetadata();
+    window.toastr?.success?.('Pocket Life 已保存到当前聊天');
+    return true;
+  }
+
+  let root;
+  let activeTab = 'home';
+
+  function ensureRoot() {
+    if (document.getElementById('pocket-life-root')) return;
+    root = document.createElement('div');
+    root.id = 'pocket-life-root';
+    root.innerHTML = `
+      <button class="pl-launcher" type="button" aria-label="打开 Pocket Life">▣</button>
+      <section class="pl-phone" aria-label="Pocket Life 手机" hidden>
+        <header class="pl-status"><span>◉ Pocket Life</span><span class="pl-clock"></span><button data-action="close" aria-label="关闭">×</button></header>
+        <div class="pl-screen"></div>
+        <nav class="pl-nav">
+          <button data-tab="home">桌面</button><button data-tab="chat">消息</button>
+          <button data-tab="monitor">状态</button><button data-tab="memory">记忆</button><button data-tab="settings">设置</button>
+        </nav>
+      </section>`;
+    document.body.append(root);
+    root.querySelector('.pl-launcher').addEventListener('click', () => {
+      root.querySelector('.pl-phone').hidden = false;
+      render();
+    });
+    root.addEventListener('click', onClick);
+    root.addEventListener('submit', onSubmit);
+    updateClock();
+    setInterval(updateClock, 30000);
+  }
+
+  function updateClock() {
+    const el = root?.querySelector('.pl-clock');
+    if (el) el.textContent = new Date().toLocaleString([], {month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  }
+
+  function render() {
+    const s = state();
+    const screen = root.querySelector('.pl-screen');
+    if (!s) {
+      screen.innerHTML = '<div class="pl-empty">请先打开一个酒馆聊天，再使用 Pocket Life。</div>';
+      return;
+    }
+    const identity = s.identities[s.identity] || s.identities.private;
+    const tabs = {
+      home: `<div class="pl-wallpaper"><div class="pl-greeting">Good day.</div><div class="pl-date">${esc(new Date().toLocaleDateString())}</div></div>
+        <div class="pl-profile"><b>${esc(identity.name)}</b><span>${esc(identity.handle)} · ${esc(identity.bio)}</span>
+        <button data-action="switch">切换身份</button></div>
+        <div class="pl-app-grid">
+          <button data-tab="chat">✉<small>消息</small></button><button data-tab="monitor">◉<small>状态监测</small></button>
+          <button data-tab="memory">▤<small>记忆</small></button><button data-tab="settings">⚙<small>设置</small></button>
+        </div><p class="pl-hint">当前数据绑定在这个酒馆聊天中。切换聊天会载入各自的数据。</p>`,
+      chat: `<h2>消息记录</h2><p class="pl-muted">V0.2 基础版：可手动记录剧情消息；尚未自动同步真实聊天或自动代发消息。</p>
+        <form data-form="message"><input name="text" maxlength="2000" placeholder="记录一条消息…" required><button>添加</button></form>
+        <div class="pl-list">${(s.messages||[]).slice().reverse().map(m=>`<article><small>${esc(m.identity)} · ${esc(m.time)}</small><p>${esc(m.text)}</p></article>`).join('') || '<p class="pl-muted">暂无记录</p>'}</div>`,
+      monitor: `<h2>周昭明 · 状态面板</h2><p class="pl-muted">剧情内记录，不是真实定位。没有依据的信息请保留为未知。</p>
+        <form data-form="monitor" class="pl-form">
+        ${field('location','当前地点',s.monitor.location)}${field('activity','正在做什么',s.monitor.activity)}
+        ${field('mood','情绪',s.monitor.mood)}${field('energy','精力',s.monitor.energy)}
+        ${field('pressure','压力',s.monitor.pressure)}${field('phone','手机状态',s.monitor.phone)}
+        ${field('next','下一安排',s.monitor.next)}
+        <label>信息可信度<select name="confidence">${['未知','已知','推测'].map(v=>`<option ${s.monitor.confidence===v?'selected':''}>${v}</option>`).join('')}</select></label>
+        <button type="submit">保存状态</button></form>
+        <p class="pl-muted">最后更新：${esc(s.monitor.updatedAt || '尚未更新')}</p>`,
+      memory: `<h2>记忆仓库</h2><p class="pl-muted">这里只保存你确认的记录。当前版本不会自动读取或总结聊天。</p>
+        <form data-form="memory"><textarea name="text" maxlength="3000" placeholder="添加一条重要记忆…" required></textarea><button>保存记忆</button></form>
+        <div class="pl-list">${(s.memories||[]).slice().reverse().map((m,i)=>`<article><p>${esc(m.text)}</p><small>${esc(m.time)}</small><button data-action="delete-memory" data-index="${s.memories.length-1-i}">删除</button></article>`).join('') || '<p class="pl-muted">暂无记忆</p>'}</div>`,
+      settings: `<h2>设置与备份</h2><p class="pl-muted">聊天 / 记忆 / 生图 API 独立配置界面将在后续版本接入。本版不保存 API 密钥。</p>
+        <button data-action="export">导出当前聊天数据</button><label class="pl-file">导入 JSON 备份<input type="file" accept="application/json,.json" data-action="import"></label>
+        <p class="pl-muted">版本 0.2.0 · 手机竖屏优先</p>`
+    };
+    screen.innerHTML = tabs[activeTab] || tabs.home;
+    root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab===activeTab));
+  }
+
+  function field(name,label,value) {
+    return `<label>${label}<input name="${name}" value="${esc(value)}" maxlength="300"></label>`;
+  }
+
+  async function onClick(event) {
+    const button = event.target.closest('button');
+    if (!button) return;
+    if (button.dataset.tab) { activeTab = button.dataset.tab; render(); return; }
+    const action = button.dataset.action;
+    const s = state();
+    if (action === 'close') root.querySelector('.pl-phone').hidden = true;
+    if (action === 'switch' && s) {
+      s.identity = s.identity === 'private' ? 'fan' : 'private';
+      await save(); render();
+    }
+    if (action === 'delete-memory' && s) {
+      s.memories.splice(Number(button.dataset.index),1);
+      await save(); render();
+    }
+    if (action === 'export' && s) {
+      const blob = new Blob([JSON.stringify(s,null,2)],{type:'application/json'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href=url; a.download='pocket-life-backup.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function onSubmit(event) {
+    const form = event.target.closest('form[data-form]');
+    if (!form) return;
+    event.preventDefault();
+    const s = state();
+    if (!s) return;
+    const data = new FormData(form);
+    const time = new Date().toLocaleString();
+    if (form.dataset.form === 'message') {
+      s.messages.push({identity:s.identity==='fan'?'站姐大号':'私人小号',text:String(data.get('text')||''),time});
+    } else if (form.dataset.form === 'memory') {
+      s.memories.push({text:String(data.get('text')||''),time});
+    } else if (form.dataset.form === 'monitor') {
+      for (const key of ['location','activity','mood','energy','pressure','phone','next','confidence']) {
+        s.monitor[key] = String(data.get(key) || '');
+      }
+      s.monitor.updatedAt = time;
+      s.events.push({type:'状态更新',time,detail:s.monitor.activity});
+    }
+    await save();
+    render();
+  }
+
+  function importBackup(file) {
+    const reader = new FileReader();
+    reader.onload = async () => {
+      try {
+        const parsed = JSON.parse(String(reader.result));
+        if (!parsed || typeof parsed !== 'object' || !parsed.identities || !parsed.monitor) throw new Error('格式不正确');
+        const ctx = context();
+        if (!ctx?.chatMetadata) throw new Error('请先打开聊天');
+        ctx.chatMetadata[KEY] = {...clone(DEFAULT),...parsed};
+        await ctx.saveMetadata();
+        render();
+        window.toastr?.success?.('备份已导入');
+      } catch (e) { window.toastr?.error?.('导入失败：'+e.message); }
+    };
+    reader.readAsText(file);
+  }
+
+  function bindImport() {
+    root.addEventListener('change', e => {
+      if (e.target.matches('input[data-action="import"]') && e.target.files?.[0]) importBackup(e.target.files[0]);
+    });
+  }
+
+  function init() {
+    ensureRoot();
+    bindImport();
+    const ctx = context();
+    if (ctx?.eventSource && ctx?.event_types?.CHAT_CHANGED) {
+      ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, () => { activeTab='home'; render(); });
+    }
+    render();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
+  else init();
+})();
