@@ -1,6 +1,6 @@
 # Pocket Life｜掌上生活
 
-面向 SillyTavern 的手机竖屏优先扩展。当前仓库版本：**0.5.0 基础版**。
+面向 SillyTavern 的手机竖屏优先扩展。当前仓库版本：**0.5.1 基础版**。
 
 ## 手机安装（安卓 Termux）
 
@@ -43,7 +43,7 @@ https://github.com/april335/zzm
 
 - 点击聊天输入栏旁的手机图标，打开独立手机覆盖界面
 - 手机竖屏优先的模拟手机窗口
-- 通过 SillyTavern 官方 actions API 将手机入口放在聊天输入栏旁边
+- 兼容 SillyTavern 1.19.x：将手机入口直接插入聊天输入栏左侧
 - 私人小号 / 站姐大号切换
 - 当前聊天独立保存数据（`chatMetadata.pocket_life`）
 - 周昭明剧情状态手动记录：地点、行动、情绪、精力、压力、手机状态、下一安排和可信度
@@ -73,4 +73,4 @@ https://github.com/april335/zzm
 
 扩展通过 SillyTavern 的 `getContext()` 获取上下文，并调用聊天元数据保存接口。不同酒馆分支或旧版本可能存在差异；尚未在每一种 Termux 安装实例上实机验证。建议先备份聊天后测试。
 
-扩展入口通过酒馆「安装扩展」功能从本仓库安装；SillyTavern 服务端需要安装 Git，并且运行酒馆的设备需要能够访问 GitHub。
+入口直接挂载到旧版酒馆的 `#leftSendForm` 输入栏容器，不依赖 1.20.0 才提供的 `actions.register()`；扩展通过酒馆「安装扩展」功能从本仓库安装；SillyTavern 服务端需要安装 Git，并且运行酒馆的设备需要能够访问 GitHub。
