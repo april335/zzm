@@ -68,6 +68,7 @@ import { getContext } from '../../../extensions.js';
     root = document.createElement('div');
     root.id = 'pocket-life-root';
     root.innerHTML = `
+      <button id="pocket-life-launcher" type="button" aria-label="打开 Pocket Life 手机" title="打开 Pocket Life" hidden>📱</button>
       <section class="pl-phone" aria-label="Pocket Life 手机" hidden>
         <header class="pl-status"><span>◉ Pocket Life</span><span class="pl-clock"></span><button data-action="close" aria-label="关闭">×</button></header>
         <div class="pl-screen"></div>
@@ -100,11 +101,9 @@ import { getContext } from '../../../extensions.js';
     // 兼容角色卡显示名「昭明」与完整姓名「周昭明」。
     const isTarget = ['周昭明', '昭明'].includes(name);
     const phone = root?.querySelector('.pl-phone');
-    if (isTarget) {
-      if (phone?.hidden) openPhone();
-    } else if (phone && !phone.hidden) {
-      phone.hidden = true;
-    }
+    const launcher = root?.querySelector('#pocket-life-launcher');
+    if (launcher) launcher.hidden = !isTarget;
+    if (!isTarget && phone && !phone.hidden) phone.hidden = true;
   }
 
   function updateClock() {
@@ -161,6 +160,7 @@ import { getContext } from '../../../extensions.js';
     if (button.dataset.tab) { activeTab = button.dataset.tab; render(); return; }
     const action = button.dataset.action;
     const s = state();
+    if (action === 'open') { openPhone(); return; }
     if (action === 'close') root.querySelector('.pl-phone').hidden = true;
     if (action === 'switch' && s) {
       s.identity = s.identity === 'private' ? 'fan' : 'private';
