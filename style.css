@@ -1,7 +1,48 @@
-#pocket-life-root{--pl-ink:#24212a;--pl-muted:#85808e;--pl-glass:rgba(255,255,255,.88);font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--pl-ink)}
+/* The dialog is promoted to the browser top layer, above SillyTavern themes and stacking contexts. */
+dialog#pocket-life-root{
+  all:initial!important;
+  position:fixed!important;
+  inset:0!important;
+  width:100vw!important;
+  height:100dvh!important;
+  max-width:none!important;
+  max-height:none!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  overflow:visible!important;
+  background:transparent!important;
+  color-scheme:light;
+  z-index:2147483647!important;
+  --pl-ink:#24212a;
+  --pl-muted:#85808e;
+  --pl-glass:rgba(255,255,255,.88);
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  color:var(--pl-ink);
+}
+dialog#pocket-life-root::backdrop{background:rgba(20,16,26,.58)}
 #pocket-life-root *{box-sizing:border-box}
-#pocket-life-root .pl-phone{position:fixed;z-index:2147483000;isolation:isolate;inset: max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom));max-width:520px;margin:auto;height:auto;max-height:900px;border:1px solid #ffffffb8;border-radius:30px;overflow:hidden;background:#f5eff7;box-shadow:0 18px 70px #0006;display:flex;flex-direction:column}
-#pocket-life-root .pl-phone[hidden]{display:none}
+#pocket-life-root .pl-phone{
+  all:initial;
+  box-sizing:border-box!important;
+  position:absolute!important;
+  inset:0!important;
+  width:min(100vw,520px)!important;
+  height:min(100dvh,900px)!important;
+  max-width:520px!important;
+  max-height:900px!important;
+  margin:auto!important;
+  border:1px solid #ffffffb8!important;
+  border-radius:30px!important;
+  overflow:hidden!important;
+  background:#f5eff7!important;
+  box-shadow:0 18px 70px #0006!important;
+  display:flex!important;
+  flex-direction:column!important;
+  color:#24212a!important;
+  font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif!important;
+}
+#pocket-life-root .pl-phone[hidden]{display:none!important}
 #pocket-life-root .pl-status{height:42px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:#ffffffc9;font-size:12px;font-weight:650}
 #pocket-life-root .pl-status button{border:0;background:transparent;font-size:25px;color:#51485a}
 #pocket-life-root .pl-screen{flex:1;min-height:0;overflow:auto;padding:18px 16px 24px;background:radial-gradient(circle at 12% 10%,#f8dce9 0,transparent 38%),radial-gradient(circle at 90% 22%,#dcd7ff 0,transparent 42%),#f7f3f8}
