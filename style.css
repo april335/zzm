@@ -33,3 +33,27 @@
 #pocket-life-character-entry:active{transform:scale(.96)}
 
 #pocket-life-character-entry:active{transform:scale(.96)}
+
+
+/* Legacy-compatible launcher mounted inside SillyTavern's #leftSendForm (v1.19.x). */
+#pocket-life-input-button.pl-input-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:0 0 auto;
+  width:36px;
+  min-width:36px;
+  height:36px;
+  margin:0 3px;
+  padding:0;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:var(--SmartThemeBodyColor,#ddd);
+  font-size:17px;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#pocket-life-input-button.pl-input-button:active{
+  transform:scale(.94);
+}
