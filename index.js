@@ -1,5 +1,3 @@
-import { getContext } from '../../../extensions.js';
-
 (() => {
   'use strict';
 
@@ -34,7 +32,7 @@ import { getContext } from '../../../extensions.js';
   })[c]);
 
   function context() {
-    try { return getContext(); } catch (error) { console.warn('[Pocket Life] 无法获取 SillyTavern 上下文', error); return null; }
+    try { return window.SillyTavern?.getContext?.() || null; } catch (error) { console.warn('[Pocket Life] 无法获取 SillyTavern 上下文', error); return null; }
   }
 
   function state() {
@@ -64,7 +62,8 @@ import { getContext } from '../../../extensions.js';
   let activeTab = 'home';
 
   function ensureRoot() {
-    if (document.getElementById('pocket-life-root')) return;
+    const existing = document.getElementById('pocket-life-root');
+    if (existing) { root = existing; return; }
     root = document.createElement('div');
     root.id = 'pocket-life-root';
     root.innerHTML = `
@@ -90,20 +89,10 @@ import { getContext } from '../../../extensions.js';
     render();
   }
 
-  // 进入周昭明聊天时直接打开手机界面，不再依赖输入框旁的入口按钮。
+  // 入口不依赖角色名识别，避免不同酒馆版本的上下文结构导致按钮消失。
   function syncCharacterEntry() {
-    const ctx = context();
-    const currentCharacter = ctx?.characters?.[ctx?.characterId];
-    const rawName = ctx?.name2 || ctx?.characterName ||
-      currentCharacter?.name || currentCharacter?.data?.name ||
-      currentCharacter?.avatar || '';
-    const name = String(rawName).replace(/\s+/g, '').trim();
-    // 兼容角色卡显示名「昭明」与完整姓名「周昭明」。
-    const isTarget = ['周昭明', '昭明'].includes(name);
-    const phone = root?.querySelector('.pl-phone');
     const launcher = root?.querySelector('#pocket-life-launcher');
-    if (launcher) launcher.hidden = !isTarget;
-    if (!isTarget && phone && !phone.hidden) phone.hidden = true;
+    if (launcher) launcher.hidden = false;
   }
 
   function updateClock() {
