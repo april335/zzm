@@ -96,8 +96,9 @@ import { getContext } from '../../../extensions.js';
     const rawName = ctx?.name2 || ctx?.characterName ||
       currentCharacter?.name || currentCharacter?.data?.name ||
       currentCharacter?.avatar || '';
-    const name = String(rawName).replace(/\\s+/g, '').trim();
-    const isTarget = name === '周昭明';
+    const name = String(rawName).replace(/\s+/g, '').trim();
+    // 兼容角色卡显示名「昭明」与完整姓名「周昭明」。
+    const isTarget = ['周昭明', '昭明'].includes(name);
     const phone = root?.querySelector('.pl-phone');
     if (isTarget) {
       if (phone?.hidden) openPhone();
