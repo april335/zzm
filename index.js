@@ -62,23 +62,11 @@
   let activeTab = 'home';
 
   function ensureRoot() {
-    // 兼容热重载、重复初始化或页面残留的旧容器：不因 root 已存在就提前跳过修复。
     root = document.getElementById('pocket-life-root');
     if (!root) {
       root = document.createElement('div');
       root.id = 'pocket-life-root';
       document.body.append(root);
-    }
-
-    if (!root.querySelector('#pocket-life-launcher')) {
-      const launcher = document.createElement('button');
-      launcher.id = 'pocket-life-launcher';
-      launcher.dataset.action = 'open';
-      launcher.type = 'button';
-      launcher.setAttribute('aria-label', '打开 Pocket Life 手机');
-      launcher.title = '打开 Pocket Life';
-      launcher.textContent = '📱';
-      root.append(launcher);
     }
 
     if (!root.querySelector('.pl-phone')) {
@@ -96,7 +84,6 @@
       root.append(phone);
     }
 
-    // 事件只绑定一次；即使容器由旧版本创建，也能正常响应点击。
     if (root.dataset.plBound !== 'true') {
       root.addEventListener('click', onClick);
       root.addEventListener('submit', onSubmit);
@@ -116,11 +103,6 @@
     render();
   }
 
-  // 入口不依赖角色名识别，避免不同酒馆版本的上下文结构导致按钮消失。
-  function syncCharacterEntry() {
-    const launcher = root?.querySelector('#pocket-life-launcher');
-    if (launcher) launcher.hidden = false;
-  }
 
   function updateClock() {
     const el = root?.querySelector('.pl-clock');
@@ -240,25 +222,41 @@
     });
   }
 
+  function registerPhoneAction() {
+    const ctx = context();
+    const register = ctx?.actions?.register;
+    if (typeof register !== 'function') {
+      console.error('[Pocket Life] 当前 SillyTavern 未提供 actions.register，无法将手机入口注册到输入栏。');
+      window.toastr?.error?.('Pocket Life：酒馆版本缺少输入栏按钮接口，请更新 SillyTavern。');
+      return;
+    }
+    if (window.__pocketLifeInputAction) return;
+    try {
+      window.__pocketLifeInputAction = register('pocket-life:open-phone', {
+        place: 'input',
+        label: 'Pocket Life',
+        icon: 'fa-mobile-screen-button',
+        run: () => openPhone()
+      });
+    } catch (error) {
+      console.error('[Pocket Life] 输入栏入口注册失败', error);
+      window.toastr?.error?.('Pocket Life 手机入口注册失败，请查看控制台错误。');
+    }
+  }
+
   function init() {
     ensureRoot();
     bindImport();
+    registerPhoneAction();
     const ctx = context();
-    if (ctx?.eventSource && (ctx?.event_types?.CHAT_CHANGED || ctx?.eventTypes?.CHAT_CHANGED)) {
-      const changedEvent = ctx.event_types?.CHAT_CHANGED || ctx.eventTypes?.CHAT_CHANGED;
-      ctx.eventSource.on(changedEvent, () => {
+    if (ctx?.eventSource && ctx?.event_types?.CHAT_CHANGED) {
+      ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, () => {
         activeTab = 'home';
         root.querySelector('.pl-phone').hidden = true;
         render();
-        syncCharacterEntry();
       });
     }
     render();
-    syncCharacterEntry();
-    const observer = new MutationObserver(() => syncCharacterEntry());
-    observer.observe(document.body, { childList: true, subtree: true });
-    window.setInterval(syncCharacterEntry, 1500);
-
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
