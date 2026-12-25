@@ -98,9 +98,20 @@
   }
 
   function openPhone() {
-    if (!root) ensureRoot();
-    root.querySelector('.pl-phone').hidden = false;
-    render();
+    try {
+      // Reacquire/rebuild the UI in case the chat page replaced its DOM.
+      if (!root || !root.isConnected || !root.querySelector('.pl-phone')) ensureRoot();
+      const phone = root?.querySelector('.pl-phone');
+      if (!phone) throw new Error('手机窗口节点没有创建成功');
+      phone.hidden = false;
+      phone.removeAttribute('hidden');
+      phone.style.setProperty('display', 'flex', 'important');
+      render();
+      console.info('[Pocket Life] 手机界面已打开');
+    } catch (error) {
+      console.error('[Pocket Life] 打开手机界面失败', error);
+      window.toastr?.error?.('Pocket Life 打开失败：' + (error?.message || error));
+    }
   }
 
 
@@ -234,7 +245,11 @@
     button.title = '打开 Pocket Life';
     button.setAttribute('aria-label', '打开 Pocket Life');
     button.innerHTML = '<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>';
-    button.addEventListener('click', openPhone);
+    button.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      openPhone();
+    });
     host.append(button);
     return true;
   }
