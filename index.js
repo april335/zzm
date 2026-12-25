@@ -92,8 +92,11 @@ import { getContext } from '../../../extensions.js';
   // 兼容不同 SillyTavern 版本的角色名字段和输入框布局。
   function syncCharacterEntry() {
     const ctx = context();
-    const rawName = ctx?.name1 || ctx?.characterName ||
-      ctx?.characters?.[ctx?.characterId]?.name || '';
+    // SillyTavern: name2 is the active character name; name1 is the user name.
+    const currentCharacter = ctx?.characters?.[ctx?.characterId];
+    const rawName = ctx?.name2 || ctx?.characterName ||
+      currentCharacter?.name || currentCharacter?.data?.name ||
+      currentCharacter?.avatar || '';
     const name = String(rawName).replace(/\\s+/g, '').trim();
     const isTarget = name === '周昭明';
     let button = document.getElementById('pocket-life-character-entry');
