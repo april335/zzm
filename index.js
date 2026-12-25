@@ -63,9 +63,15 @@
 
   function ensureRoot() {
     root = document.getElementById('pocket-life-root');
+    // Use the browser top layer so custom themes and stacking contexts cannot cover the phone.
+    if (root && root.tagName !== 'DIALOG') {
+      root.remove();
+      root = null;
+    }
     if (!root) {
-      root = document.createElement('div');
+      root = document.createElement('dialog');
       root.id = 'pocket-life-root';
+      root.setAttribute('aria-label', 'Pocket Life 手机窗口');
       document.body.append(root);
     }
 
@@ -107,6 +113,8 @@
       phone.removeAttribute('hidden');
       phone.style.setProperty('display', 'flex', 'important');
       render();
+      if (typeof root.showModal === 'function' && !root.open) root.showModal();
+      else if (!root.open) root.setAttribute('open', '');
       console.info('[Pocket Life] 手机界面已打开');
     } catch (error) {
       console.error('[Pocket Life] 打开手机界面失败', error);
@@ -170,7 +178,12 @@
     const action = button.dataset.action;
     const s = state();
     if (action === 'open') { openPhone(); return; }
-    if (action === 'close') root.querySelector('.pl-phone').hidden = true;
+    if (action === 'close') {
+      root.querySelector('.pl-phone').hidden = true;
+      if (root.open && typeof root.close === 'function') root.close();
+      else root.removeAttribute('open');
+      return;
+    }
     if (action === 'switch' && s) {
       s.identity = s.identity === 'private' ? 'fan' : 'private';
       await save(); render();
@@ -273,6 +286,8 @@
       ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, () => {
         activeTab = 'home';
         root.querySelector('.pl-phone').hidden = true;
+        if (root.open && typeof root.close === 'function') root.close();
+        else root.removeAttribute('open');
         render();
       });
     }
