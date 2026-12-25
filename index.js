@@ -89,29 +89,27 @@ import { getContext } from '../../../extensions.js';
     render();
   }
 
-  // 在酒馆聊天顶部的角色名称附近注入入口；只对周昭明这张角色卡显示。
+  // 将入口放在聊天输入区的发送按钮旁边；仅周昭明聊天显示。
   function syncCharacterEntry() {
     const ctx = context();
     const isTarget = String(ctx?.name1 || '').trim() === '周昭明' && Number(ctx?.characterId) >= 0;
     let button = document.getElementById('pocket-life-character-entry');
-    if (!isTarget) {
-      button?.remove();
-      return;
-    }
+    if (!isTarget) { button?.remove(); return; }
     if (!button) {
       button = document.createElement('button');
       button.id = 'pocket-life-character-entry';
       button.type = 'button';
-      button.className = 'pl-character-entry';
+      button.className = 'pl-input-entry';
       button.title = '打开周昭明的掌上手机';
       button.setAttribute('aria-label', '打开周昭明的掌上手机');
       button.textContent = '▣';
       button.addEventListener('click', openPhone);
     }
-    const nameNode = document.querySelector('#character_name_pole, #character_name_block, #character_name');
-    const host = nameNode?.parentElement || document.querySelector('#top-bar');
+    const sendButton = document.querySelector('#send_but, #send_button, #send_form button[type="submit"]');
+    const sendForm = document.querySelector('#send_form');
+    const host = sendButton?.parentElement || sendForm;
     if (host && button.parentElement !== host) {
-      if (nameNode && nameNode.parentElement === host) nameNode.insertAdjacentElement('afterend', button);
+      if (sendButton && sendButton.parentElement === host) host.insertBefore(button, sendButton);
       else host.append(button);
     }
   }
