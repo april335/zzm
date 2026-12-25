@@ -1,6 +1,7 @@
 /* The dialog is promoted to the browser top layer, above SillyTavern themes and stacking contexts. */
 dialog#pocket-life-root{
   all:initial!important;
+  display:block!important;
   position:fixed!important;
   inset:0!important;
   width:100vw!important;
