@@ -137,7 +137,7 @@ import { getContext } from '../../../extensions.js';
           <button data-tab="chat">✉<small>消息</small></button><button data-tab="monitor">◉<small>状态监测</small></button>
           <button data-tab="memory">▤<small>记忆</small></button><button data-tab="settings">⚙<small>设置</small></button>
         </div><p class="pl-hint">当前数据绑定在这个酒馆聊天中。切换聊天会载入各自的数据。</p>`,
-      chat: `<h2>消息记录</h2><p class="pl-muted">V0.2 基础版：可手动记录剧情消息；尚未自动同步真实聊天或自动代发消息。</p>
+      chat: `<h2>消息记录</h2><p class="pl-muted">V0.3 基础版：可手动记录剧情消息；尚未自动同步真实聊天或自动代发消息。</p>
         <form data-form="message"><input name="text" maxlength="2000" placeholder="记录一条消息…" required><button>添加</button></form>
         <div class="pl-list">${(s.messages||[]).slice().reverse().map(m=>`<article><small>${esc(m.identity)} · ${esc(m.time)}</small><p>${esc(m.text)}</p></article>`).join('') || '<p class="pl-muted">暂无记录</p>'}</div>`,
       monitor: `<h2>周昭明 · 状态面板</h2><p class="pl-muted">剧情内记录，不是真实定位。没有依据的信息请保留为未知。</p>
@@ -154,7 +154,7 @@ import { getContext } from '../../../extensions.js';
         <div class="pl-list">${(s.memories||[]).slice().reverse().map((m,i)=>`<article><p>${esc(m.text)}</p><small>${esc(m.time)}</small><button data-action="delete-memory" data-index="${s.memories.length-1-i}">删除</button></article>`).join('') || '<p class="pl-muted">暂无记忆</p>'}</div>`,
       settings: `<h2>设置与备份</h2><p class="pl-muted">聊天 / 记忆 / 生图 API 独立配置界面将在后续版本接入。本版不保存 API 密钥。</p>
         <button data-action="export">导出当前聊天数据</button><label class="pl-file">导入 JSON 备份<input type="file" accept="application/json,.json" data-action="import"></label>
-        <p class="pl-muted">版本 0.2.0 · 手机竖屏优先</p>`
+        <p class="pl-muted">版本 0.3.0 · 手机竖屏优先</p>`
     };
     screen.innerHTML = tabs[activeTab] || tabs.home;
     root.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab===activeTab));
