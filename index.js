@@ -89,42 +89,20 @@ import { getContext } from '../../../extensions.js';
     render();
   }
 
-  // 兼容不同 SillyTavern 版本的角色名字段和输入框布局。
+  // 进入周昭明聊天时直接打开手机界面，不再依赖输入框旁的入口按钮。
   function syncCharacterEntry() {
     const ctx = context();
-    // SillyTavern: name2 is the active character name; name1 is the user name.
     const currentCharacter = ctx?.characters?.[ctx?.characterId];
     const rawName = ctx?.name2 || ctx?.characterName ||
       currentCharacter?.name || currentCharacter?.data?.name ||
       currentCharacter?.avatar || '';
     const name = String(rawName).replace(/\\s+/g, '').trim();
     const isTarget = name === '周昭明';
-    let button = document.getElementById('pocket-life-character-entry');
-    if (!isTarget) {
-      button?.remove();
-      return;
-    }
-    if (!button) {
-      button = document.createElement('button');
-      button.id = 'pocket-life-character-entry';
-      button.type = 'button';
-      button.className = 'pl-input-entry';
-      button.title = '打开周昭明的掌上手机';
-      button.setAttribute('aria-label', '打开周昭明的掌上手机');
-      button.textContent = '▣';
-      button.addEventListener('click', openPhone);
-    }
-
-    const sendButton = document.querySelector('#send_but, #send_button, #send_form button[type="submit"]');
-    const sendForm = document.querySelector('#send_form, form#send_form, .send_form');
-    const textarea = document.querySelector('#send_textarea, textarea[name=" mes"]');
-    const host = sendButton?.parentElement || sendForm ||
-      textarea?.parentElement || textarea?.parentElement?.parentElement;
-    if (!host) return;
-    if (button.parentElement !== host) {
-      if (sendButton?.parentElement === host) host.insertBefore(button, sendButton);
-      else if (textarea?.parentElement === host) host.insertBefore(button, textarea);
-      else host.append(button);
+    const phone = root?.querySelector('.pl-phone');
+    if (isTarget) {
+      if (phone?.hidden) openPhone();
+    } else if (phone && !phone.hidden) {
+      phone.hidden = true;
     }
   }
 
