@@ -62,25 +62,52 @@
   let activeTab = 'home';
 
   function ensureRoot() {
-    const existing = document.getElementById('pocket-life-root');
-    if (existing) { root = existing; return; }
-    root = document.createElement('div');
-    root.id = 'pocket-life-root';
-    root.innerHTML = `
-      <button id="pocket-life-launcher" data-action="open" type="button" aria-label="打开 Pocket Life 手机" title="打开 Pocket Life" hidden>📱</button>
-      <section class="pl-phone" aria-label="Pocket Life 手机" hidden>
+    // 兼容热重载、重复初始化或页面残留的旧容器：不因 root 已存在就提前跳过修复。
+    root = document.getElementById('pocket-life-root');
+    if (!root) {
+      root = document.createElement('div');
+      root.id = 'pocket-life-root';
+      document.body.append(root);
+    }
+
+    if (!root.querySelector('#pocket-life-launcher')) {
+      const launcher = document.createElement('button');
+      launcher.id = 'pocket-life-launcher';
+      launcher.dataset.action = 'open';
+      launcher.type = 'button';
+      launcher.setAttribute('aria-label', '打开 Pocket Life 手机');
+      launcher.title = '打开 Pocket Life';
+      launcher.textContent = '📱';
+      root.append(launcher);
+    }
+
+    if (!root.querySelector('.pl-phone')) {
+      const phone = document.createElement('section');
+      phone.className = 'pl-phone';
+      phone.setAttribute('aria-label', 'Pocket Life 手机');
+      phone.hidden = true;
+      phone.innerHTML = `
         <header class="pl-status"><span>◉ Pocket Life</span><span class="pl-clock"></span><button data-action="close" aria-label="关闭">×</button></header>
         <div class="pl-screen"></div>
         <nav class="pl-nav">
           <button data-tab="home">桌面</button><button data-tab="chat">消息</button>
           <button data-tab="monitor">状态</button><button data-tab="memory">记忆</button><button data-tab="settings">设置</button>
-        </nav>
-      </section>`;
-    document.body.append(root);
-    root.addEventListener('click', onClick);
-    root.addEventListener('submit', onSubmit);
+        </nav>`;
+      root.append(phone);
+    }
+
+    // 事件只绑定一次；即使容器由旧版本创建，也能正常响应点击。
+    if (root.dataset.plBound !== 'true') {
+      root.addEventListener('click', onClick);
+      root.addEventListener('submit', onSubmit);
+      root.dataset.plBound = 'true';
+    }
+
     updateClock();
-    setInterval(updateClock, 30000);
+    if (!root.dataset.plClockStarted) {
+      window.setInterval(updateClock, 30000);
+      root.dataset.plClockStarted = 'true';
+    }
   }
 
   function openPhone() {
