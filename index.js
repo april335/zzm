@@ -68,7 +68,6 @@ import { getContext } from '../../../extensions.js';
     root = document.createElement('div');
     root.id = 'pocket-life-root';
     root.innerHTML = `
-      <button class="pl-launcher" type="button" aria-label="打开 Pocket Life">▣</button>
       <section class="pl-phone" aria-label="Pocket Life 手机" hidden>
         <header class="pl-status"><span>◉ Pocket Life</span><span class="pl-clock"></span><button data-action="close" aria-label="关闭">×</button></header>
         <div class="pl-screen"></div>
@@ -78,14 +77,43 @@ import { getContext } from '../../../extensions.js';
         </nav>
       </section>`;
     document.body.append(root);
-    root.querySelector('.pl-launcher').addEventListener('click', () => {
-      root.querySelector('.pl-phone').hidden = false;
-      render();
-    });
     root.addEventListener('click', onClick);
     root.addEventListener('submit', onSubmit);
     updateClock();
     setInterval(updateClock, 30000);
+  }
+
+  function openPhone() {
+    if (!root) ensureRoot();
+    root.querySelector('.pl-phone').hidden = false;
+    render();
+  }
+
+  // 在酒馆聊天顶部的角色名称附近注入入口；只对周昭明这张角色卡显示。
+  function syncCharacterEntry() {
+    const ctx = context();
+    const isTarget = String(ctx?.name1 || '').trim() === '周昭明' && Number(ctx?.characterId) >= 0;
+    let button = document.getElementById('pocket-life-character-entry');
+    if (!isTarget) {
+      button?.remove();
+      return;
+    }
+    if (!button) {
+      button = document.createElement('button');
+      button.id = 'pocket-life-character-entry';
+      button.type = 'button';
+      button.className = 'pl-character-entry';
+      button.title = '打开周昭明的掌上手机';
+      button.setAttribute('aria-label', '打开周昭明的掌上手机');
+      button.textContent = '▣';
+      button.addEventListener('click', openPhone);
+    }
+    const nameNode = document.querySelector('#character_name_pole, #character_name_block, #character_name');
+    const host = nameNode?.parentElement || document.querySelector('#top-bar');
+    if (host && button.parentElement !== host) {
+      if (nameNode && nameNode.parentElement === host) nameNode.insertAdjacentElement('afterend', button);
+      else host.append(button);
+    }
   }
 
   function updateClock() {
@@ -209,10 +237,20 @@ import { getContext } from '../../../extensions.js';
     ensureRoot();
     bindImport();
     const ctx = context();
-    if (ctx?.eventSource && ctx?.event_types?.CHAT_CHANGED) {
-      ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, () => { activeTab='home'; render(); });
+    if (ctx?.eventSource && (ctx?.event_types?.CHAT_CHANGED || ctx?.eventTypes?.CHAT_CHANGED)) {
+      const changedEvent = ctx.event_types?.CHAT_CHANGED || ctx.eventTypes?.CHAT_CHANGED;
+      ctx.eventSource.on(changedEvent, () => {
+        activeTab = 'home';
+        root.querySelector('.pl-phone').hidden = true;
+        render();
+        syncCharacterEntry();
+      });
     }
     render();
+    syncCharacterEntry();
+    const observer = new MutationObserver(() => syncCharacterEntry());
+    observer.observe(document.body, { childList: true, subtree: true });
+
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, {once:true});
