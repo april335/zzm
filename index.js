@@ -222,32 +222,35 @@
     });
   }
 
-  function registerPhoneAction() {
-    const ctx = context();
-    const register = ctx?.actions?.register;
-    if (typeof register !== 'function') {
-      console.error('[Pocket Life] 当前 SillyTavern 未提供 actions.register，无法将手机入口注册到输入栏。');
-      window.toastr?.error?.('Pocket Life：酒馆版本缺少输入栏按钮接口，请更新 SillyTavern。');
-      return;
-    }
-    if (window.__pocketLifeInputAction) return;
-    try {
-      window.__pocketLifeInputAction = register('pocket-life:open-phone', {
-        place: 'input',
-        label: 'Pocket Life',
-        icon: 'fa-mobile-screen-button',
-        run: () => openPhone()
-      });
-    } catch (error) {
-      console.error('[Pocket Life] 输入栏入口注册失败', error);
-      window.toastr?.error?.('Pocket Life 手机入口注册失败，请查看控制台错误。');
-    }
+  function mountInputButton() {
+    const host = document.getElementById('leftSendForm');
+    if (!host) return false;
+    if (document.getElementById('pocket-life-input-button')) return true;
+
+    const button = document.createElement('button');
+    button.id = 'pocket-life-input-button';
+    button.type = 'button';
+    button.className = 'menu_button interactable pl-input-button';
+    button.title = '打开 Pocket Life';
+    button.setAttribute('aria-label', '打开 Pocket Life');
+    button.innerHTML = '<i class="fa-solid fa-mobile-screen-button" aria-hidden="true"></i>';
+    button.addEventListener('click', openPhone);
+    host.append(button);
+    return true;
+  }
+
+  function watchForInputBar() {
+    if (mountInputButton()) return;
+    const observer = new MutationObserver(() => {
+      if (mountInputButton()) observer.disconnect();
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
   }
 
   function init() {
     ensureRoot();
     bindImport();
-    registerPhoneAction();
+    watchForInputBar();
     const ctx = context();
     if (ctx?.eventSource && ctx?.event_types?.CHAT_CHANGED) {
       ctx.eventSource.on(ctx.event_types.CHAT_CHANGED, () => {
