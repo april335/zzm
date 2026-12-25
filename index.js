@@ -68,7 +68,7 @@ import { getContext } from '../../../extensions.js';
     root = document.createElement('div');
     root.id = 'pocket-life-root';
     root.innerHTML = `
-      <button id="pocket-life-launcher" type="button" aria-label="打开 Pocket Life 手机" title="打开 Pocket Life" hidden>📱</button>
+      <button id="pocket-life-launcher" data-action="open" type="button" aria-label="打开 Pocket Life 手机" title="打开 Pocket Life" hidden>📱</button>
       <section class="pl-phone" aria-label="Pocket Life 手机" hidden>
         <header class="pl-status"><span>◉ Pocket Life</span><span class="pl-clock"></span><button data-action="close" aria-label="关闭">×</button></header>
         <div class="pl-screen"></div>
