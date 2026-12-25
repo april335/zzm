@@ -89,12 +89,18 @@ import { getContext } from '../../../extensions.js';
     render();
   }
 
-  // 将入口放在聊天输入区的发送按钮旁边；仅周昭明聊天显示。
+  // 兼容不同 SillyTavern 版本的角色名字段和输入框布局。
   function syncCharacterEntry() {
     const ctx = context();
-    const isTarget = String(ctx?.name1 || '').trim() === '周昭明' && Number(ctx?.characterId) >= 0;
+    const rawName = ctx?.name1 || ctx?.characterName ||
+      ctx?.characters?.[ctx?.characterId]?.name || '';
+    const name = String(rawName).replace(/\\s+/g, '').trim();
+    const isTarget = name === '周昭明';
     let button = document.getElementById('pocket-life-character-entry');
-    if (!isTarget) { button?.remove(); return; }
+    if (!isTarget) {
+      button?.remove();
+      return;
+    }
     if (!button) {
       button = document.createElement('button');
       button.id = 'pocket-life-character-entry';
@@ -105,11 +111,16 @@ import { getContext } from '../../../extensions.js';
       button.textContent = '▣';
       button.addEventListener('click', openPhone);
     }
+
     const sendButton = document.querySelector('#send_but, #send_button, #send_form button[type="submit"]');
-    const sendForm = document.querySelector('#send_form');
-    const host = sendButton?.parentElement || sendForm;
-    if (host && button.parentElement !== host) {
-      if (sendButton && sendButton.parentElement === host) host.insertBefore(button, sendButton);
+    const sendForm = document.querySelector('#send_form, form#send_form, .send_form');
+    const textarea = document.querySelector('#send_textarea, textarea[name=" mes"]');
+    const host = sendButton?.parentElement || sendForm ||
+      textarea?.parentElement || textarea?.parentElement?.parentElement;
+    if (!host) return;
+    if (button.parentElement !== host) {
+      if (sendButton?.parentElement === host) host.insertBefore(button, sendButton);
+      else if (textarea?.parentElement === host) host.insertBefore(button, textarea);
       else host.append(button);
     }
   }
@@ -248,6 +259,7 @@ import { getContext } from '../../../extensions.js';
     syncCharacterEntry();
     const observer = new MutationObserver(() => syncCharacterEntry());
     observer.observe(document.body, { childList: true, subtree: true });
+    window.setInterval(syncCharacterEntry, 1500);
 
   }
 
