@@ -1,3 +1,5 @@
+import { getContext } from '../../../extensions.js';
+
 (() => {
   'use strict';
 
@@ -32,7 +34,7 @@
   })[c]);
 
   function context() {
-    return window.SillyTavern?.getContext?.() ?? null;
+    try { return getContext(); } catch (error) { console.warn('[Pocket Life] 无法获取 SillyTavern 上下文', error); return null; }
   }
 
   function state() {
