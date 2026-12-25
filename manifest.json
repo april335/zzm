@@ -1,0 +1,10 @@
+{
+  "display_name": "Pocket Life｜掌上生活",
+  "loading_order": 10,
+  "js": "index.js",
+  "css": "style.css",
+  "author": "april335",
+  "version": "0.2.0",
+  "homePage": "https://github.com/april335/zzm",
+  "auto_update": true
+}
